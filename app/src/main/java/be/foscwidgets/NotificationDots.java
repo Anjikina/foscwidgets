@@ -15,6 +15,21 @@ import java.util.Set;
 /** Only retains package names of active, badge-eligible notifications, never message contents. */
 public class NotificationDots extends NotificationListenerService {
     private static volatile Set<String> packages=Collections.emptySet();
+    private android.content.BroadcastReceiver screenReceiver;
+    private long lastScreenCheck;
+    private void registerScreenCheck() {
+        if(screenReceiver!=null) return;
+        screenReceiver=new android.content.BroadcastReceiver() {
+            @Override public void onReceive(Context c, android.content.Intent i) {
+                long now=android.os.SystemClock.elapsedRealtime();
+                if(now-lastScreenCheck>=60000L) { lastScreenCheck=now; MailAccounts.schedule(c,true); }
+            }
+        };
+        android.content.IntentFilter filter=new android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON);
+        if(Build.VERSION.SDK_INT>=33) registerReceiver(screenReceiver,filter,Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(screenReceiver,filter);
+    }
+    private void unregisterScreenCheck() { if(screenReceiver!=null) { unregisterReceiver(screenReceiver); screenReceiver=null; } }
 
     static ComponentName component(Context context) {
         return new ComponentName(context,NotificationDots.class);
@@ -60,9 +75,10 @@ public class NotificationDots extends NotificationListenerService {
         }
         publish(this,current,force);
     }
-    @Override public void onListenerConnected() { refresh(true); }
+    @Override public void onListenerConnected() { refresh(true); registerScreenCheck(); MailAccounts.schedule(this,true); }
     @Override public void onNotificationPosted(StatusBarNotification notification,RankingMap ranking) { refresh(false); }
     @Override public void onNotificationRemoved(StatusBarNotification notification,RankingMap ranking) { refresh(false); }
     @Override public void onNotificationRankingUpdate(RankingMap ranking) { refresh(false); }
-    @Override public void onListenerDisconnected() { publish(this,Collections.emptySet(),true); }
+    @Override public void onListenerDisconnected() { unregisterScreenCheck(); publish(this,Collections.emptySet(),true); }
+    @Override public void onDestroy() { unregisterScreenCheck(); super.onDestroy(); }
 }

@@ -11,7 +11,7 @@ import android.widget.LinearLayout;
 
 public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b) { super.onCreate(b); }
-    @Override public void onResume() { super.onResume(); NotificationDots.clearIfDisabled(this); show(); }
+    @Override public void onResume() { super.onResume(); NotificationDots.clearIfDisabled(this); MailAccounts.schedule(this,true); show(); }
     private void show() {
         LinearLayout page=Ui.page(this,"foscwidgets");
         Ui.text(this,page,"Jouw snelkoppelingen. Jouw achtergrond.",19);
@@ -24,6 +24,7 @@ public class MainActivity extends Activity {
             try { startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
             catch(ActivityNotFoundException e) { Ui.toast(this,"Open Meldingstoegang in de instellingen van Android."); }
         });
+        Ui.button(this,page,"E-mailbolletjes zonder Android-meldingen",v -> startActivity(new Intent(this,MailActivity.class)));
         int[] ids=WidgetProvider.allIds(this);
         Ui.text(this,page,"Mijn widgets",21);
         if(ids.length==0) Ui.text(this,page,"Nog geen widgets. Kies hierboven een formaat, of houd een lege plek op je startscherm ingedrukt en kies Widgets → foscwidgets.",16);
@@ -32,7 +33,7 @@ public class MainActivity extends Activity {
             Ui.button(this,page,(title.isEmpty()?"Widget "+(n+1):title)+" · bewerken",v -> startActivity(new Intent(this,ConfigureActivity.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id)));
         }
         Ui.text(this,page,"Tips",21);
-        Ui.text(this,page,"• Kies 1×1 voor één snelkoppeling.\n• Houd een widget ingedrukt en sleep de randen om het formaat te wijzigen.\n• Op een kleine widget wordt ‘Bewerken’ automatisch verborgen; aanpassen kan via deze app.\n• Kies Samsung Notes om een bestaande Samsung-notitie te koppelen.\n• Bestanden blijven op hun oorspronkelijke plek. Na verwijderen of verplaatsen moet je ze mogelijk opnieuw kiezen.\n\nfoscwidgets 0.3.4 · Geen account of abonnement nodig.",15);
+        Ui.text(this,page,"• Kies 1×1 voor één snelkoppeling.\n• Houd een widget ingedrukt en sleep de randen om het formaat te wijzigen.\n• Op een kleine widget wordt ‘Bewerken’ automatisch verborgen; aanpassen kan via deze app.\n• Kies Samsung Notes om een bestaande Samsung-notitie te koppelen.\n• Bestanden blijven op hun oorspronkelijke plek. Na verwijderen of verplaatsen moet je ze mogelijk opnieuw kiezen.\n\nfoscwidgets 0.4.0 · Geen abonnement nodig.",15);
     }
     private void addWidget(Class<?> type) {
             AppWidgetManager m=AppWidgetManager.getInstance(this);
