@@ -32,6 +32,9 @@ public class WidgetProvider extends AppWidgetProvider {
         AppWidgetManager.getInstance(c).updateAppWidget(id,render(c,id));
     }
     static RemoteViews render(Context c,int id) {
+        return render(c,id,NotificationDots.activePackages());
+    }
+    static RemoteViews render(Context c,int id,java.util.Set<String> activePackages) {
         JSONObject o = Store.get(c,id); JSONArray a = Store.items(o);
         boolean locked=WidgetSecurity.mode(o)!=0;
         RemoteViews root = new RemoteViews(c.getPackageName(),R.layout.widget); root.removeAllViews(R.id.items);
@@ -62,7 +65,10 @@ public class WidgetProvider extends AppWidgetProvider {
                 if(!locked && (!compact || label.isEmpty()) && "note".equals(item.optString("type")) && !item.optString("value").isEmpty()) label += (label.isEmpty()?"":"\n")+item.optString("value");
                 cell.setTextViewText(R.id.label,label); cell.setTextColor(R.id.label,color); cell.setTextViewTextSize(R.id.label,android.util.TypedValue.COMPLEX_UNIT_SP,Math.max(10,Math.min(28,o.optInt("size",16))));
                 cell.setViewVisibility(R.id.label,label.isEmpty()?View.GONE:View.VISIBLE);
-                cell.setContentDescription(R.id.cell,item.optString("label").isEmpty()?("note".equals(item.optString("type"))||"shortcut".equals(item.optString("type"))?"Notitie openen":"Snelkoppeling openen"):item.optString("label"));
+                boolean dot=NotificationDots.hasDot(item,activePackages);
+                cell.setViewVisibility(R.id.notification_dot,dot?View.VISIBLE:View.GONE);
+                String description=item.optString("label").isEmpty()?("note".equals(item.optString("type"))||"shortcut".equals(item.optString("type"))?"Notitie openen":"Snelkoppeling openen"):item.optString("label");
+                cell.setContentDescription(R.id.cell,description+(dot?", nieuwe melding":""));
                 cell.setInt(R.id.label,"setMaxLines",compact?2:4);
                 boolean icons=o.optBoolean("icons",false) && availableHeight/Math.max(1,(total+columns-1)/columns)>=70; cell.setViewVisibility(R.id.icon,icons?View.VISIBLE:View.GONE);
                 if(icons) {

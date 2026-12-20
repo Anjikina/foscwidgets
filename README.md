@@ -11,6 +11,7 @@ Nederlandstalige Android-app met volledig transparante startschermwidgets. Voor 
 - Tekstgrootte 10–28 sp, eigen tekstkleur, optionele pictogrammen.
 - Een notitie openen door erop te tikken; wijzigingen worden bij afsluiten of verlaten opgeslagen.
 - Blijvende leesrechten voor zelf gekozen bestanden via de Android-bestandskiezer.
+- Donkerrode meldingsbolletjes (#A80000) op alle gekoppelde apptegels, ook bestaande tegels.
 - Geen account, abonnement, advertenties of internettoegang vanuit de app zelf. Websites openen in je browser.
 
 ## Installeren
@@ -22,6 +23,12 @@ Voeg snelkoppelingen toe, kies het uiterlijk en tik op **Opslaan**. Vergroot de 
 Houd de widget op het startscherm ingedrukt en sleep de randen om de grootte te wijzigen. Android bepaalt de uiteindelijke plaatsing op het startschermraster. Een compact formaat toont alleen de eerste snelkoppelingen die passen; overige items verschijnen na vergroten. Op kleine widgets worden de bewerklink, de notitie-inhoud en pictogrammen die niet passen automatisch verborgen. De titel van de snelkoppeling blijft zichtbaar.
 
 Zonder de link **Bewerken** kun je een widget nog steeds via de app aanpassen. Voor het bewerken van een app- of bestandssnelkoppeling kun je de naam wijzigen; om het doel te vervangen verwijder je de snelkoppeling en voeg je een nieuwe toe.
+
+## Meldingsbolletjes
+
+Open foscwidgets en tik op **Meldingsbolletjes inschakelen**. Verleen Android-meldingstoegang aan foscwidgets. Bestaande en nieuwe apptegels tonen automatisch een donkerrood bolletje rechtsboven zolang de gekoppelde app minstens één actieve, voor badges toegestane Android-melding heeft. Ook bij tegels zonder zichtbaar pictogram werkt dit. Na het lezen of wissen van de laatste melding verdwijnt het bolletje. De app kan niet bepalen of e-mail nog ongelezen is zodra de bijbehorende Android-melding is gewist. De app houdt alleen pakketnamen in het werkgeheugen en leest, bewaart of verstuurt geen berichtinhoud.
+
+Gewone appiconen buiten foscwidgets worden beheerd door Samsung One UI Home. Stel daarvoor de app-pictogrambadges in op stip; op One UI Home 8.5 of hoger is de badgekleur aanpasbaar via Samsung Theme Park.
 
 ## Bestaande notities uit Samsung Notes
 
@@ -65,7 +72,7 @@ Na een push naar `main` of een handmatige start onder **Actions → Android APK 
 
 ## Eerste versie
 
-Versie 0.3.3. De startschermformaten en compacte weergave zijn op een Android 15-emulator gecontroleerd. Zeer kleine widgets en lange notities kunnen tekst afkappen; de widget is in beide richtingen schaalbaar.
+Versie 0.3.4. De startschermformaten en compacte weergave zijn op een Android 15-emulator gecontroleerd. Zeer kleine widgets en lange notities kunnen tekst afkappen; de widget is in beide richtingen schaalbaar.
 
 Namen zijn optioneel. Laat de naam van een snelkoppeling leeg om de zichtbare titel te verbergen. Pictogrammen blijven naar keuze zichtbaar en de snelkoppeling blijft aanklikbaar. Ook de widgetnaam in de app mag leeg blijven; alleen de beheerlijst gebruikt dan een nummer om widgets uit elkaar te houden.
 
