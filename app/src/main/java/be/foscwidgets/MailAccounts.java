@@ -23,9 +23,11 @@ final class MailAccounts {
     static final String SAMSUNG_EMAIL = "com.samsung.android.email.provider";
     static final String TELENET = "Telenet", GMAIL = "Gmail", MICROSOFT = "Microsoft 365";
     static final int PERIODIC_JOB = 41801, NOW_JOB = 41802;
-    static final long FIFTEEN_MINUTES = 15L * 60L * 1000L;
+    static final int DEFAULT_INTERVAL_MINUTES = 15;
+    static final int[] INTERVAL_OPTIONS = {1, 5, 10, 15, 30, 60, 120};
+    static final String INTERVAL_KEY = "interval_minutes";
     private static final String KEY = "foscwidgets.mail.accounts.v1";
-    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("mail_accounts", Context.MODE_PRIVATE); }
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("mail_accounts", Context.MODE_PRIVATE); }
     private static SecretKey key() throws Exception {
         KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
         ks.load(null);
@@ -103,6 +105,23 @@ final class MailAccounts {
             }
         }
     }
+    static int validInterval(int minutes) {
+        for(int option:INTERVAL_OPTIONS) if(minutes==option) return minutes;
+        return DEFAULT_INTERVAL_MINUTES;
+    }
+    static int intervalMinutes(Context c) {
+        return validInterval(prefs(c).getInt(INTERVAL_KEY,DEFAULT_INTERVAL_MINUTES));
+    }
+    static long backgroundIntervalMillis(int minutes) {
+        return Math.max(15,validInterval(minutes))*60000L;
+    }
+    static void setIntervalMinutes(Context c,int minutes) {
+        prefs(c).edit().putInt(INTERVAL_KEY,validInterval(minutes)).apply();
+        schedule(c,true);
+    }
+    static String intervalLabel(int minutes) {
+        return minutes==60?"1 uur":minutes==120?"2 uur":minutes+" min";
+    }
     static String revision(Context c) { return prefs(c).getString("encrypted",""); }
     static boolean active(Context c) { return prefs(c).getBoolean("active",false); }
     static boolean unread(Context c) { return prefs(c).getBoolean("unread",false); }
@@ -122,9 +141,11 @@ final class MailAccounts {
             scheduler.cancel(PERIODIC_JOB); scheduler.cancel(NOW_JOB); return;
         }
         ComponentName service=new ComponentName(c,MailCheckJob.class);
-        if(scheduler.getPendingJob(PERIODIC_JOB)==null) {
+        long period=backgroundIntervalMillis(intervalMinutes(c));
+        JobInfo existing=scheduler.getPendingJob(PERIODIC_JOB);
+        if(existing==null || existing.getIntervalMillis()!=period) {
             scheduler.schedule(new JobInfo.Builder(PERIODIC_JOB, service)
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(FIFTEEN_MINUTES)
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(period)
                 .setPersisted(true).build());
         }
         if(now && scheduler.getPendingJob(NOW_JOB)==null) {

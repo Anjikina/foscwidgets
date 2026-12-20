@@ -16,20 +16,51 @@ import java.util.Set;
 public class NotificationDots extends NotificationListenerService {
     private static volatile Set<String> packages=Collections.emptySet();
     private android.content.BroadcastReceiver screenReceiver;
+    private final android.os.Handler mailHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener mailPrefsListener=(prefs,key) -> {
+        if(MailAccounts.INTERVAL_KEY.equals(key) || "active".equals(key)) refreshFastTimer();
+    };
     private long lastScreenCheck;
+    private final Runnable fastMailCheck=new Runnable() {
+        @Override public void run() {
+            if(fastChecksAvailable()) {
+                MailAccounts.schedule(NotificationDots.this,true);
+                refreshFastTimer();
+            }
+        }
+    };
+    private boolean fastChecksAvailable() {
+        android.os.PowerManager power=getSystemService(android.os.PowerManager.class);
+        return screenReceiver!=null && MailAccounts.active(this) && MailAccounts.intervalMinutes(this)<15
+                && power!=null && power.isInteractive();
+    }
+    private void refreshFastTimer() {
+        mailHandler.removeCallbacks(fastMailCheck);
+        if(fastChecksAvailable()) mailHandler.postDelayed(fastMailCheck,MailAccounts.intervalMinutes(this)*60000L);
+    }
     private void registerScreenCheck() {
         if(screenReceiver!=null) return;
         screenReceiver=new android.content.BroadcastReceiver() {
             @Override public void onReceive(Context c, android.content.Intent i) {
-                long now=android.os.SystemClock.elapsedRealtime();
-                if(now-lastScreenCheck>=60000L) { lastScreenCheck=now; MailAccounts.schedule(c,true); }
+                if(android.content.Intent.ACTION_SCREEN_ON.equals(i.getAction())) {
+                    long now=android.os.SystemClock.elapsedRealtime();
+                    if(now-lastScreenCheck>=60000L) { lastScreenCheck=now; MailAccounts.schedule(c,true); }
+                }
+                refreshFastTimer();
             }
         };
         android.content.IntentFilter filter=new android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON);
+        filter.addAction(android.content.Intent.ACTION_SCREEN_OFF);
         if(Build.VERSION.SDK_INT>=33) registerReceiver(screenReceiver,filter,Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(screenReceiver,filter);
+        MailAccounts.prefs(this).registerOnSharedPreferenceChangeListener(mailPrefsListener);
+        refreshFastTimer();
     }
-    private void unregisterScreenCheck() { if(screenReceiver!=null) { unregisterReceiver(screenReceiver); screenReceiver=null; } }
+    private void unregisterScreenCheck() {
+        mailHandler.removeCallbacks(fastMailCheck);
+        MailAccounts.prefs(this).unregisterOnSharedPreferenceChangeListener(mailPrefsListener);
+        if(screenReceiver!=null) { unregisterReceiver(screenReceiver); screenReceiver=null; }
+    }
 
     static ComponentName component(Context context) {
         return new ComponentName(context,NotificationDots.class);

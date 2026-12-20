@@ -59,6 +59,12 @@ public class MailActivity extends Activity {
         Ui.text(this,page,"Onafhankelijk van Samsung Email",20);
         Ui.text(this,page,"Koppel je mailboxen eenmaal. Bij ongelezen berichten in minstens één geactiveerde Inbox verschijnt het rode bolletje op alle Samsung Email-tegels van foscwidgets. Je Samsung Email-meldingen mogen dan volledig uit. Andere apptegels gebruiken nog steeds Android-meldingen.",15);
         Ui.text(this,page,MailAccounts.active(this)?"Rechtstreekse e-mailcontrole actief":"Nog geen actieve mailbox. De Samsung Email-tegels gebruiken Android-meldingen.",16);
+        Ui.text(this,page,"Controle-interval",20);
+        int minutes=MailAccounts.intervalMinutes(this);
+        Ui.button(this,page,"Elke "+MailAccounts.intervalLabel(minutes)+" wijzigen",v -> chooseInterval());
+        if(minutes<15) Ui.text(this,page,NotificationDots.hasAccess(this)
+            ?"Snelle controle wanneer het scherm aanstaat. Met scherm uit is de geplande controle 15 minuten. Android kan controles uitstellen."
+            :"Snelle controle vereist de meldingstoegang van foscwidgets (niet de meldingen van Samsung Email). Zonder die toegang plant Android elke 15 minuten een controle.",14);
         Ui.button(this,page,"Nu controleren",v -> {
             MailAccounts.schedule(this,true);
             Ui.toast(this,"Controle aangevraagd. De status wordt bijgewerkt zodra Android de controle uitvoert.");
@@ -87,8 +93,23 @@ public class MailActivity extends Activity {
         Ui.button(this,page,"Telenet",v -> telenet());
         Ui.button(this,page,"Gmail",v -> gmail());
         Ui.button(this,page,"Microsoft 365 / Outlook",v -> microsoft());
-        Ui.text(this,page,"Android voert periodieke controles doorgaans om de 15 minuten uit, maar kan ze uitstellen om de batterij te sparen. Open dit scherm en kies Nu controleren voor een extra controle. De app downloadt geen berichten en vraagt geen meldingen aan.",14);
+        Ui.text(this,page,"Android kan geplande controles uitstellen om de batterij te sparen. Bij openen van foscwidgets, Samsung Email via de tegel of aanzetten van het scherm wordt een extra controle aangevraagd. Tik op Nu controleren voor een extra controle. De app downloadt geen berichten en plaatst geen statusbalkmeldingen.",14);
         Ui.button(this,page,"Terug",v -> finish());
+    }
+    private void chooseInterval() {
+        final int[] options=MailAccounts.INTERVAL_OPTIONS;
+        String[] labels=new String[options.length];
+        int selected=0;
+        for(int i=0;i<options.length;i++) {
+            labels[i]=MailAccounts.intervalLabel(options[i])+(options[i]<15?" (scherm aan)":"");
+            if(options[i]==MailAccounts.intervalMinutes(this)) selected=i;
+        }
+        new AlertDialog.Builder(this).setTitle("Controle-interval")
+            .setSingleChoiceItems(labels,selected,(dialog,index) -> {
+                MailAccounts.setIntervalMinutes(this,options[index]);
+                dialog.dismiss();
+                render();
+            }).setNegativeButton("Annuleren",null).show();
     }
     private void change(String id, Boolean enabled) {
         try {
