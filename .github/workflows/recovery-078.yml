@@ -25,8 +25,8 @@ jobs:
           SDK="${ANDROID_HOME:?}"
           BT="$SDK/build-tools/35.0.0"
           mkdir -p build-recovery/{parent,tile,parent-dex,tile-dex} delivery
-          javac -source 8 -target 8 -bootclasspath "$SDK/platforms/android-35/android.jar" -d build-recovery/parent $(find "$ROOT/helper/parent" -name '*.java' -print)
-          javac -source 8 -target 8 -bootclasspath "$SDK/platforms/android-35/android.jar" -d build-recovery/tile $(find "$ROOT/helper/tile" -name '*.java' -print)
+          javac -source 8 -target 8 -classpath "$SDK/platforms/android-35/android.jar" -d build-recovery/parent $(find "$ROOT/helper/parent" -name '*.java' -print)
+          javac -source 8 -target 8 -classpath "$SDK/platforms/android-35/android.jar" -d build-recovery/tile $(find "$ROOT/helper/tile" -name '*.java' -print)
           jar cf build-recovery/parent.jar -C build-recovery/parent .
           jar cf build-recovery/tile.jar -C build-recovery/tile .
           "$BT/d8" --min-api 26 --lib "$SDK/platforms/android-35/android.jar" --output build-recovery/parent-dex build-recovery/parent.jar
