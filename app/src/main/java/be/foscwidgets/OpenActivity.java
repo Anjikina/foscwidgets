@@ -44,6 +44,7 @@ public class OpenActivity extends ProtectedWidgetActivity {
                 launch.setClipData(ClipData.newRawUri("Bestand",uri));
             } else launch=new Intent(Intent.ACTION_VIEW,Uri.parse(value));
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if("app".equals(type) && launch.getComponent()!=null && MailAccounts.SAMSUNG_EMAIL.equals(launch.getComponent().getPackageName())) MailAccounts.schedule(this,true);
             startActivity(launch); finish();
         } catch(Exception e) {
             new AlertDialog.Builder(this).setTitle("Kan niet openen").setMessage("De app of het bestand is niet meer beschikbaar, of er is geen geschikte app geïnstalleerd. Pas de snelkoppeling aan via foscwidgets.").setPositiveButton("Sluiten",(d,w) -> finish()).setOnCancelListener(d -> finish()).show();

@@ -21,7 +21,7 @@ public class WidgetProvider extends AppWidgetProvider {
         for(Class<?> type:TYPES) for(int id:AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,type))) result.add(id);
         int[] ids=new int[result.size()]; for(int n=0;n<ids.length;n++) ids[n]=result.get(n); return ids;
     }
-    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for(int id:ids) update(c,id); }
+    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for(int id:ids) update(c,id); MailAccounts.schedule(c,false); }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle b) { update(c,id); }
     @Override public void onDeleted(Context c,int[] ids) { for(int id:ids) Store.delete(c,id); }
     static PendingIntent config(Context c,int id) {
@@ -65,7 +65,7 @@ public class WidgetProvider extends AppWidgetProvider {
                 if(!locked && (!compact || label.isEmpty()) && "note".equals(item.optString("type")) && !item.optString("value").isEmpty()) label += (label.isEmpty()?"":"\n")+item.optString("value");
                 cell.setTextViewText(R.id.label,label); cell.setTextColor(R.id.label,color); cell.setTextViewTextSize(R.id.label,android.util.TypedValue.COMPLEX_UNIT_SP,Math.max(10,Math.min(28,o.optInt("size",16))));
                 cell.setViewVisibility(R.id.label,label.isEmpty()?View.GONE:View.VISIBLE);
-                boolean dot=NotificationDots.hasDot(item,activePackages);
+                boolean dot=MailAccounts.hasDot(c,item,activePackages);
                 cell.setViewVisibility(R.id.notification_dot,dot?View.VISIBLE:View.GONE);
                 String description=item.optString("label").isEmpty()?("note".equals(item.optString("type"))||"shortcut".equals(item.optString("type"))?"Notitie openen":"Snelkoppeling openen"):item.optString("label");
                 cell.setContentDescription(R.id.cell,description+(dot?", nieuwe melding":""));

@@ -12,7 +12,7 @@ Nederlandstalige Android-app met volledig transparante startschermwidgets. Voor 
 - Een notitie openen door erop te tikken; wijzigingen worden bij afsluiten of verlaten opgeslagen.
 - Blijvende leesrechten voor zelf gekozen bestanden via de Android-bestandskiezer.
 - Donkerrode meldingsbolletjes (#A80000) op alle gekoppelde apptegels, ook bestaande tegels.
-- Geen account, abonnement, advertenties of internettoegang vanuit de app zelf. Websites openen in je browser.
+- Geen abonnement of advertenties. Websites openen in je browser. Internettoegang wordt alleen gebruikt voor optionele rechtstreekse e-mailcontrole en bijbehorende accountkoppelingen.
 
 ## Installeren
 
@@ -29,6 +29,18 @@ Zonder de link **Bewerken** kun je een widget nog steeds via de app aanpassen. V
 Open foscwidgets en tik op **Meldingsbolletjes inschakelen**. Verleen Android-meldingstoegang aan foscwidgets. Bestaande en nieuwe apptegels tonen automatisch een donkerrood bolletje rechtsboven zolang de gekoppelde app minstens één actieve, voor badges toegestane Android-melding heeft. Ook bij tegels zonder zichtbaar pictogram werkt dit. Na het lezen of wissen van de laatste melding verdwijnt het bolletje. De app kan niet bepalen of e-mail nog ongelezen is zodra de bijbehorende Android-melding is gewist. De app houdt alleen pakketnamen in het werkgeheugen en leest, bewaart of verstuurt geen berichtinhoud.
 
 Gewone appiconen buiten foscwidgets worden beheerd door Samsung One UI Home. Stel daarvoor de app-pictogrambadges in op stip; op One UI Home 8.5 of hoger is de badgekleur aanpasbaar via Samsung Theme Park.
+
+## E-mailbolletjes zonder Android-meldingen (0.4.0)
+
+Open foscwidgets → **E-mailbolletjes zonder Android-meldingen**. Voeg alle gewenste mailboxen toe. De Samsung Email-tegels (pakket `com.samsung.android.email.provider`) gebruiken dan de gezamenlijke, laatst succesvol gemeten ongelezen aantallen in INBOX in plaats van Android-meldingen. Zet pas na succesvolle koppeling van al je gewenste accounts de Android-meldingen van Samsung Email uit. Verwijder of deactiveer alle mailboxen om terug te keren naar Android-meldingen. Andere tegels veranderen niet.
+
+- **Telenet:** e-mailadres en e-mailwachtwoord; de app gebruikt TLS met hostnaamvalidatie op imap.telenet.be:993 en vraagt alleen IMAP STATUS INBOX (UNSEEN).
+- **Gmail:** Google Identity Services (Google Play-services). Activeer Gmail API in je Google Cloud-project, configureer het OAuth-toestemmingsscherm, voeg je Gmail-account indien nodig toe als testgebruiker en maak een Android OAuth-client aan voor `be.foscwidgets` met de SHA-1 van je geïnstalleerde ondertekende APK. De SHA-1 staat in het koppelingsscherm. De app vraagt de read-only Gmail metadata-scope aan en leest alleen messagesUnread van INBOX. Het Google-account moet op je Android-toestel staan. Geen Gmail-wachtwoord in de app.
+- **Microsoft 365:** registreer een app in Microsoft Entra, selecteer het gewenste accounttype (voor meerdere tenants: multitenant, desgewenst ook persoonlijke accounts), zet Authentication → Advanced settings → Allow public client flows op Yes en voeg gedelegeerde Microsoft Graph-rechten Mail.ReadBasic en User.Read toe. Gebruik de Application (client) ID in de app; geen client secret. Volg de eenmalige login op de officiële Microsoft-device-loginpagina. De organisatie moet device-code-authenticatie en toestemming toestaan. De app vraagt offline_access aan voor automatische tokenvernieuwing en leest alleen unreadItemCount in Inbox en je accountadres.
+- Wachtwoorden (uitsluitend Telenet), Microsoft-tokens, accountadressen en aantallen worden met AES-GCM en een Android Keystore-sleutel lokaal versleuteld bewaard. Geen berichten, onderwerpen of bijlagen worden opgehaald. Geen tussenserver. Google beheert de Google OAuth-tokens.
+- Kies **Controle-interval** in het e-mailbolletjesmenu: 1, 5, 10, 15, 30, 60 of 120 minuten (standaard 15). Voor 1, 5 en 10 minuten vraagt de bestaande meldingslistener uitsluitend bij ingeschakeld scherm een extra controle aan; meldingstoegang voor foscwidgets is nodig, Samsung Email-meldingen hoeven niet aan. Met uitgeschakeld scherm of zonder deze toegang is de geplande achtergrondcontrole 15 minuten. Voor 15 tot 120 minuten gebruikt de Android JobScheduler het gekozen interval. Android bepaalt de werkelijke timing en kan uitstellen. Er zijn extra controles bij openen van foscwidgets, Samsung Email via de tegel en bij aanzetten van het scherm zolang de meldingstoegang actief is. Er wordt geen statusbalkmelding geplaatst. Bij verbindingsfouten blijft het laatst bekende aantal behouden; de app toont de fout in het koppelingsscherm. Niet gegarandeerd realtime of onmiddellijk bij terugkeer naar het startscherm.
+
+De accountregistraties en toestemming voor Gmail en Microsoft zijn niet in het project opgenomen: maak ze in je eigen accounts. Test iedere koppeling eerst individueel.
 
 ## Bestaande notities uit Samsung Notes
 
