@@ -1,0 +1,98 @@
+name: foscwidgets 0.8.2 independent email badge update
+on:
+  push:
+    branches: [recovery-0.8.2-mail]
+    paths: ['recovery/0.8.2/**', '.github/workflows/recovery-082.yml', '.github/scripts/dot-test-082.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: foscwidgets-0.8.1-apk
+          run-id: 50617690210
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify the exact baseline and build the updated helper DEX
+        run: |
+          set -euo pipefail
+          (cd candidate && sha256sum -c SHA256SUMS.txt)
+          test "$(sha256sum candidate/foscwidgets-0.8.1.apk | cut -d' ' -f1)"  = "439c87f85d68537ac571e3bf00f4033ea86e466581eeb7fbcb73ffc3fd98adb1"
+          SDK="$ANDROID_HOME"; BT="$SDK/build-tools/35.0.0"
+          "$BT/apksigner" verify --verbose --print-certs candidate/foscwidgets-0.8.1.apk | tee candidate/certs.txt
+          grep -qi '1d99c058eff2916bd7a6557338cfae4fbfcd615c3412752a94832d0de4289df2' candidate/certs.txt
+          "$BT/aapt2" dump badging candidate/foscwidgets-0.8.1.apk | grep -F "package: name='be.foscwidgets' versionCode='36' versionName='0.8.1'"
+          mkdir -p build-recovery/{classes,dex} delivery
+          javac -source 8 -target 8 -classpath "$SDK/platforms/android-35/android.jar" -d build-recovery/classes recovery/0.8.2/*.java
+          jar cf build-recovery/helpers.jar -C build-recovery/classes .
+          "$BT/d8" --min-api 26 --lib "$SDK/platforms/android-35/android.jar" --output build-recovery/dex build-recovery/helpers.jar
+          python3 recovery/0.8.2/patch.py candidate/foscwidgets-0.8.1.apk build-recovery/dex/classes.dex build-recovery/unsigned.apk
+          "$BT/zipalign" -f 4 build-recovery/unsigned.apk build-recovery/aligned.apk
+      - name: Sign and verify upgrade-compatible APK
+        env:
+          KEYSTORE: ${{ secrets.FOSC_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.FOSC_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE" && test -n "$PASSWORD"
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/foscwidgets.jks"
+          chmod 600 "$RUNNER_TEMP/foscwidgets.jks"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/foscwidgets.jks" --ks-key-alias foscwidgets --ks-pass env:PASSWORD --key-pass env:PASSWORD --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled false --out delivery/foscwidgets-0.8.2.apk build-recovery/aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs delivery/foscwidgets-0.8.2.apk | tee build-recovery/certs.txt
+          grep -qi '1d99c058eff2916bd7a6557338cfae4fbfcd615c3412752a94832d0de4289df2' build-recovery/certs.txt
+          "$BT/aapt2" dump badging delivery/foscwidgets-0.8.2.apk > build-recovery/badging.txt
+          grep -F "package: name='be.foscwidgets' versionCode='37' versionName='0.8.2'" build-recovery/badging.txt
+          "$BT/zipalign" -c 4 delivery/foscwidgets-0.8.2.apk
+          rm -f "$RUNNER_TEMP/foscwidgets.jks"
+          (cd delivery && sha256sum foscwidgets-0.8.2.apk > SHA256SUMS.txt)
+      - name: Sign instrumentation probe
+        env:
+          KEYSTORE: ${{ secrets.FOSC_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.FOSC_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME"; BT="$SDK/build-tools/35.0.0"; BASE=recovery/0.8.1/dot-test
+          mkdir -p probe/{classes,dex}
+          javac -source 8 -target 8 -classpath "$SDK/platforms/android-35/android.jar" -d probe/classes recovery/0.8.2/dot-test/Probe.java "$BASE/Notifier.java"
+          jar cf probe/classes.jar -C probe/classes .
+          "$BT/d8" --min-api 26 --lib "$SDK/platforms/android-35/android.jar" --output probe/dex probe/classes.jar
+          "$BT/aapt2" link -I "$SDK/platforms/android-35/android.jar" --manifest "$BASE/AndroidManifest.xml" -o probe/unsigned.apk
+          (cd probe/dex; zip -q ../unsigned.apk classes.dex)
+          "$BT/zipalign" -f 4 probe/unsigned.apk probe/aligned.apk
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/probe.jks"
+          chmod 600 "$RUNNER_TEMP/probe.jks"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/probe.jks" --ks-key-alias foscwidgets --ks-pass env:PASSWORD --key-pass env:PASSWORD --out group-test.apk probe/aligned.apk
+          rm -f "$RUNNER_TEMP/probe.jks"
+      - name: Enable KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test upgrade from 0.8.1 and original plus independent badge logic
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash -eu .github/scripts/dot-test-082.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foscwidgets-0.8.2-apk
+          path: delivery/
+          if-no-files-found: error
