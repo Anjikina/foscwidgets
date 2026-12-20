@@ -66,6 +66,32 @@ public class WidgetTests {
             WidgetProvider.update(ctx,widgetId);
         }
     }
+    @Test public void notificationDotsMatchAllAppTilesAndClearWhenNotificationsAreGone() throws Exception {
+        JSONObject data=Store.fresh(); data.put("columns",4);
+        Store.items(data).put(Store.item("app","Mail","example.mail/.Main"));
+        Store.items(data).put(Store.item("app","Chat","example.chat/.Main"));
+        Store.items(data).put(Store.item("app","Mail 2","example.mail/.Other"));
+        Store.items(data).put(Store.item("web","Site","https://example.com"));
+        Store.save(ctx,widgetId,data);
+        android.os.Bundle options=new android.os.Bundle();
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,400);
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,150);
+        AppWidgetManager.getInstance(ctx).updateAppWidgetOptions(widgetId,options);
+        ins.runOnMainSync(() -> {
+            View root=WidgetProvider.render(ctx,widgetId,Collections.singleton("example.mail")).apply(ctx,new FrameLayout(ctx));
+            List<View> dots=new ArrayList<>();
+            for(ImageView image:find(root,ImageView.class)) if(image.getId()==R.id.notification_dot) dots.add(image);
+            assertEquals(4,dots.size());
+            assertEquals(View.VISIBLE,dots.get(0).getVisibility());
+            assertEquals(View.GONE,dots.get(1).getVisibility());
+            assertEquals(View.VISIBLE,dots.get(2).getVisibility());
+            assertEquals(View.GONE,dots.get(3).getVisibility());
+            android.graphics.drawable.GradientDrawable dot=(android.graphics.drawable.GradientDrawable)((ImageView)dots.get(0)).getDrawable();
+            assertEquals(Color.parseColor("#A80000"),dot.getColor().getDefaultColor());
+            View cleared=WidgetProvider.render(ctx,widgetId,Collections.emptySet()).apply(ctx,new FrameLayout(ctx));
+            for(ImageView image:find(cleared,ImageView.class)) if(image.getId()==R.id.notification_dot) assertEquals(View.GONE,image.getVisibility());
+        });
+    }
     @Test public void configureSavesSettingsAndCancelKeepsOriginal() throws Exception {
         seed();
         Activity a=ins.startActivitySync(new Intent(ctx,ConfigureActivity.class).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,widgetId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
