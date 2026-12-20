@@ -2,6 +2,7 @@ package be.foscwidgets;
 
 import android.app.Notification;
 import android.content.Context;
+import android.os.Build;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import java.util.HashSet;
