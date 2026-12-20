@@ -1,0 +1,60 @@
+name: Validate foscwidgets group notification dot
+on:
+  push:
+    branches: [recovery-0.7.8]
+    paths: ['.github/workflows/test-group-078.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  group-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: foscwidgets-0.7.8-apk
+          run-id: 50606024280
+          github-token: ${{ github.token }}
+          path: candidate
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: false
+      - name: Build temporary signed test probe
+        env:
+          KEYSTORE: ${{ secrets.FOSC_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.FOSC_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME"; BT="$SDK/build-tools/35.0.0"; BASE=recovery/group-test
+          mkdir -p probe/{classes,dex}
+          javac -source 8 -target 8 -classpath "$SDK/platforms/android-35/android.jar" -d probe/classes "$BASE"/*.java
+          jar cf probe/classes.jar -C probe/classes .
+          "$BT/d8" --min-api 26 --lib "$SDK/platforms/android-35/android.jar" --output probe/dex probe/classes.jar
+          "$BT/aapt2" link -I "$SDK/platforms/android-35/android.jar" --manifest "$BASE/AndroidManifest.xml" -o probe/unsigned.apk
+          (cd probe/dex; zip -q ../unsigned.apk classes.dex)
+          "$BT/zipalign" -f 4 probe/unsigned.apk probe/aligned.apk
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/probe.jks"
+          chmod 600 "$RUNNER_TEMP/probe.jks"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/probe.jks" --ks-key-alias foscwidgets --ks-pass env:PASSWORD --key-pass env:PASSWORD --out group-test.apk probe/aligned.apk
+          rm -f "$RUNNER_TEMP/probe.jks"
+      - name: Enable KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test real notifications on generated group tile
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash -eu .github/scripts/group-test.sh
